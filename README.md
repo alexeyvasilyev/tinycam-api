@@ -83,19 +83,31 @@ JSON payload:
 		"name": "Front yard",
 		"enabled": true,
 		"id": 182399567,
+		"tags": ["Home", "Garage"],
 		"ptzCapabilities": 230911,
 		"audioListening": true,
+		"recordingWeb": false,
+		"recording": false,
 		"cloudAccess": false
 	}, {
 		"name": "Doorbell",
 		"enabled": true,
 		"id": 1455317736,
+		"tags": [],
 		"ptzCapabilities": 32768,
 		"audioListening": true,
+		"recordingWeb": true,
+		"recording": true,
 		"cloudAccess": true
 	}]
 }
 ```
+
+* `tags` - camera tags (empty array if camera has no tags). Camera can have several tags.
+
+Fields `ptzCapabilities`, `audioListening`, `recordingWeb` and `recording` are returned for admin only.
+* `recordingWeb` - recording started via `/api/v1/start_recording`.
+* `recording` - camera is being recorded at the moment for any reason (recording started in the app or via web server, recording on motion).
 
 
 ## Get camera event list
@@ -119,18 +131,21 @@ JSON payload:
 ```
 {
 	"data": [{
+		"cameraId": 182399567,
 		"time": 1601381164000,
 		"duration": 120000,
 		"motion": "person",
 		"video": "\/api\/v1\/get_file?file=\/Front%20yard\/2020-09-29%2015.06.04%20120sec%20person.mp4",
 		"image": "\/api\/v1\/get_file?file=\/Front%20yard\/2020-09-29%2015.06.04%20120sec%20person.mp4.jpg"
 	}, {
+		"cameraId": 182399567,
 		"time": 1601380363000,
 		"duration": 58000,
 		"motion": "person",
 		"video": "\/api\/v1\/get_file?file=\/Front%20yard\/2020-09-29%2014.52.43%2058sec%20person.mp4",
 		"image": "\/api\/v1\/get_file?file=\/Front%20yard\/2020-09-29%2014.52.43%2058sec%20person.mp4.jpg"
 	}, {
+		"cameraId": 182399567,
 		"time": 1601379016000,
 		"duration": 54000,
 		"motion": "person",
@@ -139,6 +154,8 @@ JSON payload:
 	}]
 }
 ```
+
+* `cameraId` - camera ID of the event (`type=local` only). Useful when events of all cameras are requested.
 
 ## Get file
 
@@ -210,10 +227,15 @@ Camera JSON payload:
 ```
 {
 	"data": {
-		"motion": true
+		"motion": true,
+		"recordingWeb": true,
+		"recording": true
 	}
 }
 ```
+* `motion` - motion detected recently.
+* `recordingWeb` - recording started via `/api/v1/start_recording`.
+* `recording` - camera is being recorded at the moment for any reason (recording started in the app or via web server, recording on motion).
 
 ## Get MJPEG and JPEG video streams
 Access: guest, admin
@@ -563,6 +585,53 @@ GET `/axis-cgi/admin/restart.cgi`
 Examples:
 ```
 http://192.168.0.3:8083/axis-cgi/admin/restart.cgi
+```
+
+## Start/stop recording
+Access: admin
+
+GET `/api/v1/start_recording?token=<string>&cameraId=<number>`
+
+GET `/api/v1/stop_recording?token=<string>&cameraId=<number>`
+
+Parameters:
+* `cameraId=<int>` - camera ID returned by `/api/v1/get_cam_list` request.
+* `camera=<int>` - or camera number 1..n.
+
+Starts or stops recording of the camera which video is being streamed by the web server at the moment (e.g. live view is opened in the web client, MJPEG/JPEG/MP4 stream is requested). The request itself does not connect to the camera. Recording works regardless of the app background mode and the app live view.
+
+* Recording destinations (local storage, cloud, FTP, Telegram) and frame rate are taken from the camera recording settings in the app.
+* Recording stops automatically ~10-20 sec after the camera video is not streamed by the web server anymore.
+* Recording state is not saved. It is reset on the app or web server restart.
+* Stopping does not stop recording started in the app or recording on motion.
+
+Responses:
+* `200 OK` - recording started/stopped.
+* `404 Not Found` - camera not found or disabled.
+* `409 Conflict` - camera video is not streamed by the web server, or no recording destination enabled for the camera. Text message contains the reason.
+* `501 Not Implemented` - recording is not supported by the app.
+
+Examples:
+```
+http://192.168.0.3:8083/api/v1/start_recording?cameraId=182399567&token=d6bdc406225bf6bb6ecf720e97e8927acfe52022
+http://192.168.0.3:8083/api/v1/stop_recording?cameraId=182399567&token=d6bdc406225bf6bb6ecf720e97e8927acfe52022
+```
+
+## Trigger motion event
+Access: admin
+
+GET `/api/v1/trigger_motion?token=<string>&cameraId=<number>`
+
+Parameters:
+* `cameraId=<int>` (optional) - camera ID returned by `/api/v1/get_cam_list` request.
+* `camera=<int>` (optional) - select camera 1..n. First camera is used if both are empty.
+
+Creates motion detected event for the camera as if motion was detected by the app. It is handled by the app background mode (notifications, recording on motion). Old `/axis-cgi/motion/createmotion.cgi` request is supported as well.
+
+Examples:
+```
+http://192.168.0.3:8083/api/v1/trigger_motion?camera=2
+http://192.168.0.3:8083/api/v1/trigger_motion?cameraId=182399567&token=d6bdc406225bf6bb6ecf720e97e8927acfe52022
 ```
 
 # tinyCam deep links
