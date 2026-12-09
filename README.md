@@ -113,8 +113,9 @@ Fields `ptzCapabilities`, `audioListening`, `recordingWeb` and `recording` are r
 ## Get camera event list
 Access: guest, admin
 
-GET `/api/v1/get_cam_event_list?token=<string>&cameraId=<number>&endtime=<number>&count=<number>&type=<string>&filter=<string>`
-* `cameraId` (optional) - camera ID returned by `/api/v1/get_cam_list` request. If empty, events from all enabled cameras returned.
+GET `/api/v1/get_cam_event_list?token=<string>&cameraId=<number>&tag=<string>&endtime=<number>&count=<number>&type=<string>&filter=<string>`
+* `cameraId` (optional) - camera ID returned by `/api/v1/get_cam_list` request. If empty, events from all enabled cameras (or cameras of `tag`) returned.
+* `tag` (optional) - tag name (`type=local` only, used when `cameraId` is empty). Returns events from enabled cameras having this tag.
 * `endtime` (optional) - time (Unix timestamp in milliseconds) from which events should be returned
 * `count` (optional) - max number of events to get
 * `type` (optional) - `local` (default) or `cloud` events
@@ -229,13 +230,17 @@ Camera JSON payload:
 	"data": {
 		"motion": true,
 		"recordingWeb": true,
-		"recording": true
+		"recording": true,
+		"battery_level": 20,
+		"battery_charging": false
 	}
 }
 ```
 * `motion` - motion detected recently.
 * `recordingWeb` - recording started via `/api/v1/start_recording`.
 * `recording` - camera is being recorded at the moment for any reason (recording started in the app or via web server, recording on motion).
+* `battery_level` (optional) - battery charge level in percents (`0`..`100`). Returned for battery-powered cameras only when the level is known.
+* `battery_charging` (optional) - `true` if camera battery is charging (AC adapter or solar panel), `false` otherwise. Returned together with `battery_level`.
 
 ## Get MJPEG and JPEG video streams
 Access: guest, admin
