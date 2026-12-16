@@ -191,6 +191,36 @@ Continuous (24/7) recordings made in Background mode with enabled motion detecti
   * `motion` - `face`, `person`, `vehicle`, `pet`, `motion`, or `audio`.
   * `rect` (optional) - motion area: left, top, right, bottom (0..1 of image size).
 
+Continuous (24/7) recordings made in Background mode with enabled motion detection have additional `events` array (`type=local` only):
+```
+{
+	"data": [{
+		"cameraId": 182399567,
+		"time": 1601381164000,
+		"duration": 300000,
+		"motion": "person",
+		"video": "\/api\/v1\/get_file?file=\/Front%20yard\/2020-09-29%2015.06.04%20300sec%20person.mp4",
+		"image": "\/api\/v1\/get_file?file=\/Front%20yard\/2020-09-29%2015.06.04%20300sec%20person.mp4.jpg",
+		"events": [{
+			"time": 1601381290000,
+			"duration": 8600,
+			"motion": "person",
+			"rect": [0.12, 0.08, 0.34, 0.6]
+		}, {
+			"time": 1601381201000,
+			"duration": 0,
+			"motion": "motion"
+		}]
+	}]
+}
+```
+
+* `events` - motion events in descending order. Missing if there was no motion. Empty if motion started in the previous recording and continued in this one.
+  * `time` - start of motion (Unix timestamp in milliseconds). Position in the video is `events.time` - `time` of the recording.
+  * `duration` - duration of motion in milliseconds, 0 if unknown.
+  * `motion` - `face`, `person`, `vehicle`, `pet`, `motion`, or `audio`.
+  * `rect` (optional) - motion area: left, top, right, bottom (0..1 of image size).
+
 ## Get file
 
 GET `/api/v1/get_file?token=<string>&type=<string>&file=<string>`
