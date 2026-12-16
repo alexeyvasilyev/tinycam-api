@@ -88,7 +88,8 @@ JSON payload:
 		"audioListening": true,
 		"recordingWeb": false,
 		"recording": false,
-		"cloudAccess": false
+		"cloudAccess": false,
+		"smbAccess": true
 	}, {
 		"name": "Doorbell",
 		"enabled": true,
@@ -98,11 +99,13 @@ JSON payload:
 		"audioListening": true,
 		"recordingWeb": true,
 		"recording": true,
-		"cloudAccess": true
+		"cloudAccess": true,
+		"smbAccess": true
 	}]
 }
 ```
 
+* `smbAccess` - SMB service is set up in the app, so events can be requested with `type=smb`. Same for all cameras.
 * `tags` - camera tags (empty array if camera has no tags). Camera can have several tags.
 
 Fields `ptzCapabilities`, `audioListening`, `recordingWeb` and `recording` are returned for admin only.
@@ -115,11 +118,11 @@ Access: guest, admin
 
 GET `/api/v1/get_cam_event_list?token=<string>&cameraId=<number>&tag=<string>&endtime=<number>&count=<number>&type=<string>&filter=<string>`
 * `cameraId` (optional) - camera ID returned by `/api/v1/get_cam_list` request. If empty, events from all enabled cameras (or cameras of `tag`) returned.
-* `tag` (optional) - tag name (`type=local` only, used when `cameraId` is empty). Returns events from enabled cameras having this tag.
+* `tag` (optional) - tag name (`type=local` and `type=smb` only, used when `cameraId` is empty). Returns events from enabled cameras having this tag.
 * `endtime` (optional) - time (Unix timestamp in milliseconds) from which events should be returned
 * `count` (optional) - max number of events to get
-* `type` (optional) - `local` (default) or `cloud` events
-* `filter` (optional) - can be `pin`, `face`, `person`, `vehicle`, `pet`, `motion`, or `audio`. If empty, all events returned.
+* `type` (optional) - `local` (default), `smb` or `cloud` events. `smb` - recordings stored on SMB server set up in App Settings - SMB service (see `smbAccess` in `/api/v1/get_cam_list`).
+* `filter` (optional) - can be `pin`, `face`, `person`, `vehicle`, `pet`, `motion`, or `audio`. If empty, all events returned. Continuous recordings are returned if they have at least one motion event of this type.
 
 List is returned in descending order (new events first).
 
@@ -156,13 +159,44 @@ JSON payload:
 }
 ```
 
-* `cameraId` - camera ID of the event (`type=local` only). Useful when events of all cameras are requested.
+* `cameraId` - camera ID of the event (`type=local` and `type=smb` only). Useful when events of all cameras are requested.
+
+Continuous (24/7) recordings made in Background mode with enabled motion detection have additional `events` array (`type=local` and `type=smb` only):
+```
+{
+	"data": [{
+		"cameraId": 182399567,
+		"time": 1601381164000,
+		"duration": 300000,
+		"motion": "person",
+		"video": "\/api\/v1\/get_file?file=\/Front%20yard\/2020-09-29%2015.06.04%20300sec%20person.mp4",
+		"image": "\/api\/v1\/get_file?file=\/Front%20yard\/2020-09-29%2015.06.04%20300sec%20person.mp4.jpg",
+		"events": [{
+			"time": 1601381290000,
+			"duration": 8600,
+			"motion": "person",
+			"rect": [0.12, 0.08, 0.34, 0.6]
+		}, {
+			"time": 1601381201000,
+			"duration": 0,
+			"motion": "motion"
+		}]
+	}]
+}
+```
+
+* `events` - motion events in descending order. Missing if there was no motion. Empty if motion started in the previous recording and continued in this one.
+  * `time` - start of motion (Unix timestamp in milliseconds). Position in the video is `events.time` - `time` of the recording.
+  * `duration` - duration of motion in milliseconds, 0 if unknown.
+  * `motion` - `face`, `person`, `vehicle`, `pet`, `motion`, or `audio`.
+  * `rect` (optional) - motion area: left, top, right, bottom (0..1 of image size).
 
 ## Get file
 
-GET `/api/v1/get_file?token=<string>&file=<string>`
+GET `/api/v1/get_file?token=<string>&type=<string>&file=<string>`
 
 * `file` (mandatory) - filename returned by `/api/v1/get_cam_event_list` to be requested (image or video)
+* `type` (optional) - `smb` for files on SMB server. It is already in `video` and `image` returned by `/api/v1/get_cam_event_list`, e.g. `/api/v1/get_file?type=smb&file=/Front%20yard/2020-09-29%2010.51.26%2043sec%20motion.mp4`.
 
 Example:
 ```
