@@ -191,36 +191,6 @@ Continuous (24/7) recordings made in Background mode with enabled motion detecti
   * `motion` - `face`, `person`, `vehicle`, `pet`, `motion`, or `audio`.
   * `rect` (optional) - motion area: left, top, right, bottom (0..1 of image size).
 
-Continuous (24/7) recordings made in Background mode with enabled motion detection have additional `events` array (`type=local` only):
-```
-{
-	"data": [{
-		"cameraId": 182399567,
-		"time": 1601381164000,
-		"duration": 300000,
-		"motion": "person",
-		"video": "\/api\/v1\/get_file?file=\/Front%20yard\/2020-09-29%2015.06.04%20300sec%20person.mp4",
-		"image": "\/api\/v1\/get_file?file=\/Front%20yard\/2020-09-29%2015.06.04%20300sec%20person.mp4.jpg",
-		"events": [{
-			"time": 1601381290000,
-			"duration": 8600,
-			"motion": "person",
-			"rect": [0.12, 0.08, 0.34, 0.6]
-		}, {
-			"time": 1601381201000,
-			"duration": 0,
-			"motion": "motion"
-		}]
-	}]
-}
-```
-
-* `events` - motion events in descending order. Missing if there was no motion. Empty if motion started in the previous recording and continued in this one.
-  * `time` - start of motion (Unix timestamp in milliseconds). Position in the video is `events.time` - `time` of the recording.
-  * `duration` - duration of motion in milliseconds, 0 if unknown.
-  * `motion` - `face`, `person`, `vehicle`, `pet`, `motion`, or `audio`.
-  * `rect` (optional) - motion area: left, top, right, bottom (0..1 of image size).
-
 ## Get file
 
 GET `/api/v1/get_file?token=<string>&type=<string>&file=<string>`
@@ -280,13 +250,66 @@ Global JSON payload:
 		"powerSafeMode": false,
 		"notifications": true,
 		"rootAvailable": false,
-		"spaceUsed": 4094579744,
 		"spaceAvailable": 1849597952,
 		"liveConnections": 1,
-		"motionCameras": ["Front yard"]
+		"motionCameras": ["Front yard"],
+		"backgroundStats": {
+			"uptimeMs": 23160200,
+			"stopped": false,
+			"recordingBytesPerSec": 452100,
+			"recordingFps": 29.8,
+			"networkInBps": 481200,
+			"recordedBytes": 1073741824,
+			"deletedBytes": 536870912,
+			"motionCameras": ["Front yard"],
+			"lastMotionCamera": "Front yard",
+			"lastMotionMs": 1766172450000,
+			"windowStartMs": 1766089200000,
+			"bucketMs": 900000,
+			"buckets": 96,
+			"recordings": [{
+				"cameraId": 182399567,
+				"name": "Front yard",
+				"counts": [0, 0, 3, 2]
+			}],
+			"events": [{
+				"cameraId": 182399567,
+				"name": "Front yard",
+				"counts": [0, 0, 1, 0]
+			}],
+			"cameras": [{
+				"id": 182399567,
+				"name": "Front yard",
+				"tags": ["Home", "Garage"],
+				"details": [
+					"[Local] 1.20 GB / 10.00 GB",
+					"",
+					"Continuous recording",
+					" - Record to local storage"
+				]
+			}]
+		}
 	}
 }
 ```
+
+* `backgroundStats` (optional) - Background mode statistics. Present when Background mode is running (or recently stopped while the `:Background` process is still alive).
+  * `uptimeMs` - Background mode uptime in milliseconds.
+  * `stopped` - `true` if Background mode has stopped and the stats represent its last state.
+  * `recordingBytesPerSec` - current recording write speed in bytes per second (0 when stopped).
+  * `recordingFps` - current total recording frame rate across all cameras (0 when stopped).
+  * `networkInBps` - current incoming network speed of Background mode in bytes per second (0 when stopped).
+  * `recordedBytes` - total bytes recorded since Background mode started.
+  * `deletedBytes` - total bytes deleted by quota cleanup since Background mode started.
+  * `motionCameras` - names of cameras with motion currently detected in Background mode.
+  * `lastMotionCamera` (optional) - name of the camera with the most recent motion event.
+  * `lastMotionMs` (optional) - Unix timestamp in milliseconds of the most recent motion event. Returned together with `lastMotionCamera`.
+  * `windowStartMs` - Unix timestamp in milliseconds of the first bucket in `recordings` and `events`.
+  * `bucketMs` - duration of each bucket in milliseconds (900000 = 15 min).
+  * `buckets` - number of buckets in each `counts` array (96 = 24 hours).
+  * `recordings` - per-camera MP4 recording counts over the last 24 hours (`cameraId`, `name`, `counts` array of length `buckets`). Only cameras with at least one recording are included.
+  * `events` - per-camera motion/object event counts over the last 24 hours (`cameraId`, `name`, `counts` array of length `buckets`). Only cameras with at least one event are included.
+  * `cameras` - cameras running in Background mode: `id`, `name`, `tags`, and `details` (lines describing storage usage, continuous recording, and motion detection configuration).
 
 Camera JSON payload:
 ```
